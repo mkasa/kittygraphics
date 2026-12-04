@@ -22,17 +22,22 @@ value makes the terminal scale the image, which blurs it. The size is
 taken from, in this order:
 \enumerate{
 \item the option \code{kittygraphics.cell_size} (\code{c(width, height)});
-\item the window size of the terminal, when it includes pixels. Inside
-tmux this is only used when tmux knows the cell size of the outer
-terminal, because tmux otherwise reports a made up size of 16 x 32;
-\item the terminal's answer to a cell size query (\verb{CSI 16 t}), sent
-through the tmux passthrough inside tmux;
-\item for WezTerm, the output of \verb{wezterm cli list}. This is what works
-under WSL, where neither of the above gets through;
+\item outside tmux, the window size of the terminal, when it includes
+pixels;
+\item the terminal's answer to a query: for the size of a cell
+(\verb{CSI 16 t}) or, failing that, for the size of its text area in pixels
+and in characters (\verb{CSI 14 t} and \verb{CSI 18 t}). Inside tmux the query
+goes through the passthrough, so it is the outer terminal that
+answers;
+\item inside tmux, the window size of the pane, when tmux knows the cell
+size of the outer terminal (it reports a made up size of 16 x 32
+otherwise);
+\item for WezTerm, the output of \verb{wezterm cli list};
 \item the size tmux made up, or 10 x 20.
 }
 A size that had to be asked for is cached until the number of rows or
-columns of the terminal changes.
+columns of the terminal changes. A terminal that did not answer is not
+asked again until \code{kitty_support(refresh = TRUE)} is called.
 }
 \examples{
 if (interactive()) {

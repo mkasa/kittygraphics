@@ -53,9 +53,11 @@ remotes::install_github("mkasa/kittygraphics")
 
 - **解像度**: プロットは、占めるセルのピクセル数ちょうどで描きます。
   ターミナル側で拡大縮小が起きないので、にじみません。そのために必要な
-  セルのピクセルサイズは、`kitty_term_dim()` がターミナルのウィンドウサイズ、
-  ターミナルへの問い合わせ、WezTerm の場合は `wezterm cli` の順に調べます
-  (WSL では最後の方法だけが使えます。tmux の中でも同じです)。プロットが
+  セルのピクセルサイズは、`kitty_term_dim()` がターミナルのウィンドウサイズか、
+  ターミナルへの問い合わせ(`CSI 16 t`、または `CSI 14 t` と `CSI 18 t`)で
+  調べます。tmux の中では、tmux 自身が外側のターミナルのセルサイズを
+  知らないことがあるので、必ずパススルー経由で問い合わせます。応答しない
+  WezTerm に限り、最後の手段として `wezterm cli` を使います。プロットが
   ぼやけるときは `kitty_term_dim()` の値を確認し、違っていれば
   `kittygraphics.cell_size` を設定するか、`kittygraphics.scale` で画素数を
   増やしてください。

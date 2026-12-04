@@ -56,8 +56,10 @@ WSL is.
 - **Resolution**: a plot is rendered with exactly the pixels of the cells it
   covers, so the terminal does not have to scale it. This needs the size of
   a cell in pixels, which `kitty_term_dim()` finds from the terminal's window
-  size, from a query to the terminal or, for WezTerm, from `wezterm cli`
-  (the only way that works under WSL, also inside tmux). If plots look
+  size or by asking the terminal (`CSI 16 t`, or `CSI 14 t` and `CSI 18 t`).
+  Inside tmux it always asks, through the passthrough, because tmux itself
+  may not know the cell size of the outer terminal. For a WezTerm that does
+  not answer, `wezterm cli` is the last resort. If plots look
   blurred, check `kitty_term_dim()`; set `kittygraphics.cell_size` if it is
   wrong, or `kittygraphics.scale` to render more pixels.
 

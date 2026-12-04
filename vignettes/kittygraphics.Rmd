@@ -149,15 +149,19 @@ kitty_term_dim()
 #>        rows     columns  cell_width cell_height
 #>          66         202          11          21
 #> attr(,"source")
-#> [1] "wezterm"
+#> [1] "query"
 ```
 
-Most terminals report the size along with the size of their window
-(`"terminal"`). Where that does not get through, the terminal is asked with
-an escape sequence (`"query"`), also from inside tmux. Under WSL neither
-works, and for WezTerm the size is taken from `wezterm cli list`
-(`"wezterm"`). A source of `"default"` means that the size is a guess: 10 x
-20 pixels, or 16 x 32 inside tmux. Plots are then scaled by the terminal and
+Outside tmux most terminals report the size along with the size of their
+window (`"terminal"`). Where they do not, and always inside tmux, the
+terminal is asked with an escape sequence (`"query"`): for the size of a
+cell, or for the size of its text area in pixels and in characters. Inside
+tmux the question goes through the passthrough, so that the outer terminal
+answers it; tmux itself may not know the cell size and then reports a made up
+16 x 32. If the terminal does not answer, the size tmux knows is used
+(`"tmux"`), or for WezTerm the output of `wezterm cli list` (`"wezterm"`). A
+source of `"default"` means that the size is a guess: 10 x 20 pixels, or 16
+x 32 inside tmux. Plots are then scaled by the terminal and
 look blurred or jagged. Set the size yourself in that case:
 
 ```{r}

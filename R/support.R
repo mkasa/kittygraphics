@@ -220,7 +220,10 @@ detect_support <- function(tmux) {
 #' }
 #' @export
 kitty_support <- function(refresh = FALSE) {
-  if (refresh) state$cell_key <- NULL
+  if (refresh) {
+    state$cell_key <- NULL
+    state$cell_query_failed <- NULL
+  }
   tmux <- if (in_tmux()) tmux_info() else NULL
   key <- if (is.null(tmux)) "" else paste(tmux$tty, tmux$termtype, tmux$passthrough)
   if (refresh || is.null(state$support) || !identical(state$support_key, key) ||

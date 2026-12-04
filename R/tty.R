@@ -45,7 +45,7 @@ restore_input <- function(bytes) {
 
 # What the terminal sends in reply to the queries this package makes.
 reply_patterns <- c("\033_G[^\033]*\033\\\\", "\033\\[\\?[0-9;]*c",
-                    "\033\\[6;[0-9]+;[0-9]+t")
+                    "\033\\[[468];[0-9]+;[0-9]+t")
 
 # Send `out` to the terminal and collect its reply until `done(reply)` is TRUE
 # or `timeout` seconds have passed. Returns the reply as a byte string.
@@ -88,17 +88,22 @@ tty_query <- function(out, done, timeout = 1, defer = FALSE) {
 #' taken from, in this order:
 #' \enumerate{
 #'   \item the option `kittygraphics.cell_size` (`c(width, height)`);
-#'   \item the window size of the terminal, when it includes pixels. Inside
-#'     tmux this is only used when tmux knows the cell size of the outer
-#'     terminal, because tmux otherwise reports a made up size of 16 x 32;
-#'   \item the terminal's answer to a cell size query (`CSI 16 t`), sent
-#'     through the tmux passthrough inside tmux;
-#'   \item for WezTerm, the output of `wezterm cli list`. This is what works
-#'     under WSL, where neither of the above gets through;
+#'   \item outside tmux, the window size of the terminal, when it includes
+#'     pixels;
+#'   \item the terminal's answer to a query: for the size of a cell
+#'     (`CSI 16 t`) or, failing that, for the size of its text area in pixels
+#'     and in characters (`CSI 14 t` and `CSI 18 t`). Inside tmux the query
+#'     goes through the passthrough, so it is the outer terminal that
+#'     answers;
+#'   \item inside tmux, the window size of the pane, when tmux knows the cell
+#'     size of the outer terminal (it reports a made up size of 16 x 32
+#'     otherwise);
+#'   \item for WezTerm, the output of `wezterm cli list`;
 #'   \item the size tmux made up, or 10 x 20.
 #' }
 #' A size that had to be asked for is cached until the number of rows or
-#' columns of the terminal changes.
+#' columns of the terminal changes. A terminal that did not answer is not
+#' asked again until `kitty_support(refresh = TRUE)` is called.
 #'
 #' @return A named integer vector with elements `rows`, `columns`, `cell_width`
 #'   and `cell_height`, or `NULL` when R has no controlling terminal. The
@@ -130,17 +135,21 @@ cell_size <- function(size) {
   if (identical(state$cell_key, key)) return(state$cell)
   tmux <- if (in_tmux()) tmux_info() else NULL
   cell <- NULL
-  if (!is.null(tmux) && all(tmux$cell > 0) && !is.null(reported)) {
-    cell <- list(size = reported, source = "tmux")
-  }
-  if (is.null(cell)) {
+  if (!isTRUE(state$cell_query_failed)) {
     answer <- query_cell_size(tmux)
     # NULL: the terminal could not be asked now; try again next time.
     if (is.null(answer)) {
       return(list(size = if (is.null(reported)) c(10, 20) else reported,
                   source = "default"))
     }
-    if (!anyNA(answer)) cell <- list(size = answer, source = "query")
+    if (anyNA(answer)) {
+      state$cell_query_failed <- TRUE
+    } else {
+      cell <- list(size = answer, source = "query")
+    }
+  }
+  if (is.null(cell) && !is.null(tmux) && all(tmux$cell > 0) && !is.null(reported)) {
+    cell <- list(size = reported, source = "tmux")
   }
   if (is.null(cell) && terminal_name(tmux) == "wezterm") {
     answer <- wezterm_cell_size(if (is.null(tmux)) size[1:2] else tmux$size)
@@ -155,18 +164,45 @@ cell_size <- function(size) {
   cell
 }
 
-# Ask the terminal for its cell size (CSI 16 t). c(width, height), NA when it
-# does not answer, NULL when it cannot be asked now (see tty_query()).
+# Ask the terminal for the size of a cell in pixels: directly (CSI 16 t), and
+# as the size of its text area in pixels (CSI 14 t) and in characters
+# (CSI 18 t), for terminals that only answer those. Inside tmux the queries go
+# through the passthrough, to the outer terminal.
+#
+# Returns c(width, height); NA when the terminal does not answer; NULL when
+# it cannot be asked now (see tty_query()).
 query_cell_size <- function(tmux = NULL) {
-  if (!is.null(tmux) && !tmux$passthrough) return(c(NA_real_, NA_real_))
-  pattern <- "\033\\[6;([0-9]+);([0-9]+)t"
-  out <- "\033[16t"
-  reply <- tty_query(if (is.null(tmux)) out else tmux_wrap(out),
-                     function(x) grepl(pattern, x, useBytes = TRUE),
-                     timeout = 0.3, defer = TRUE)
+  none <- c(NA_real_, NA_real_)
+  if (!is.null(tmux) && !tmux$passthrough) return(none)
+  parse <- function(reply, code) {
+    pattern <- sprintf("\033\\[%d;([0-9]+);([0-9]+)t", code)
+    m <- regmatches(reply, regexec(pattern, reply, useBytes = TRUE))[[1]]
+    if (length(m) == 3) as.numeric(m[2:3]) else NULL
+  }
+  cell_size <- function(reply) {
+    cell <- parse(reply, 6)                       # height; width of a cell
+    if (!is.null(cell) && all(cell > 0)) return(rev(cell))
+    pixels <- parse(reply, 4)                     # height; width in pixels
+    chars <- parse(reply, 8)                      # rows; columns
+    if (!is.null(pixels) && !is.null(chars) && all(pixels > 0) && all(chars > 0)) {
+      return(rev(pixels / chars))
+    }
+    NULL
+  }
+  queries <- c("\033[16t", "\033[14t", "\033[18t")
+  if (is.null(tmux)) {
+    # The reply to a device attributes request marks the end of the answers.
+    out <- c(queries, "\033[c")
+    done <- function(reply) grepl("\033\\[\\?[0-9;]*c", reply, useBytes = TRUE)
+  } else {
+    out <- tmux_wrap(queries)
+    done <- function(reply) !is.null(parse(reply, 6)) ||
+      (!is.null(parse(reply, 4)) && !is.null(parse(reply, 8)))
+  }
+  reply <- tty_query(out, done, getOption("kittygraphics.timeout", 2), defer = TRUE)
   if (is.null(reply)) return(NULL)
-  m <- regmatches(reply, regexec(pattern, reply, useBytes = TRUE))[[1]]
-  if (length(m) == 3) as.numeric(m[3:2]) else c(NA_real_, NA_real_)
+  cell <- cell_size(reply)
+  if (is.null(cell)) none else cell
 }
 
 is_wsl <- function() {
