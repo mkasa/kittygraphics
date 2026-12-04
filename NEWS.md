@@ -1,3 +1,14 @@
+# kittygraphics 0.1.1
+
+* Inside tmux, `kitty_term_dim()` now always asks the outer terminal for the
+  size of a cell, through the passthrough, before relying on what tmux knows.
+* The size of a cell is also worked out from the size of the terminal's text
+  area in pixels and in characters (`CSI 14 t` and `CSI 18 t`), for terminals
+  that do not report the cell size itself.
+* The wait for an answer to these queries follows `kittygraphics.timeout`,
+  and a terminal that does not answer is not asked again until
+  `kitty_support(refresh = TRUE)`.
+
 # kittygraphics 0.1.0
 
 * First release.
