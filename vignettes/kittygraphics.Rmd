@@ -1,0 +1,309 @@
+---
+title: "Plots in the terminal with kittygraphics"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Plots in the terminal with kittygraphics}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+# The device draws on a terminal, which is not there when the vignette is
+# built, so the code is shown but not run.
+knitr::opts_chunk$set(eval = FALSE, comment = "#>")
+```
+
+kittygraphics is a graphics device for people who run R in a terminal. A
+plot appears below the command that made it, in the terminal itself, without
+a window system and without a file to open. It works on terminals that
+implement the [Kitty graphics
+protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/) together with
+its Unicode placeholders, such as kitty and Ghostty, and it works when R runs
+inside tmux in such a terminal.
+
+## Getting started
+
+Open the device and plot.
+
+```{r}
+library(kittygraphics)
+kitty()
+plot(cars)
+```
+
+Every plotting function works, because the device is an ordinary graphics
+device: base graphics, grid, lattice and ggplot2.
+
+```{r}
+library(ggplot2)
+ggplot(mpg, aes(displ, hwy, colour = class)) + geom_point()
+```
+
+To use the device for every plot of a session without calling `kitty()`
+first, make it the default device in `.Rprofile`:
+
+```{r}
+if (interactive()) {
+  options(device = function(...) kittygraphics::kitty(...))
+}
+```
+
+Whether this will work in your terminal, and how images will be sent, is
+shown by `kitty_support()`:
+
+```{r}
+kitty_support()
+#> Kitty graphics protocol
+#>   supported:     yes
+#>   terminal:      kitty (inside tmux)
+#>   shared memory: yes
+#>   transmission:  shm
+#>   placement:     placeholder (rgb ids)
+```
+
+## When plots are shown
+
+A plot is shown when the top level command that changed it has finished.
+Adding to a plot shows it again, with the addition:
+
+```{r}
+plot(cars)                           # shows the plot
+abline(lm(dist ~ speed, cars))       # shows the plot again, with the line
+```
+
+A plot is also shown just before a new page replaces it, so every plot made
+in a loop appears:
+
+```{r}
+for (column in names(iris)[1:4]) hist(iris[[column]], main = column)
+```
+
+A function that draws a plot and then goes on computing shows the plot only
+when it returns. `kitty_flush()` shows it at once:
+
+```{r}
+simulate <- function() {
+  plot(density(rnorm(1000)))
+  kitty_flush()                      # show the plot now
+  Sys.sleep(10)                      # ... a long computation
+}
+```
+
+Commands separated by `;` on one line are separate top level commands. With
+`par(mfrow = c(1, 2)); plot(a); plot(b)` on one line the page is shown twice,
+once half filled. Put such commands in braces to see only the result:
+
+```{r}
+{ par(mfrow = c(1, 2)); plot(cars); hist(cars$speed) }
+```
+
+`kitty_replot()` shows the current plot again, which is useful after the
+screen was cleared. `kitty_off()` closes the device, after showing what was
+not yet shown.
+
+## Size
+
+Without arguments the device takes the width of the terminal and 0.7 times
+that as its height, but no more than three quarters of the height of the
+terminal. When the terminal has been resized, the next new plot follows.
+
+A size can be given in pixels or in character cells. When only one of the
+width and the height is given, the other follows from the aspect ratio.
+
+```{r}
+kitty(width = 800, height = 500)                   # pixels
+kitty(width = 60, height = 20, units = "cells")    # character cells
+kitty(width = 60, units = "cells")                 # height from the aspect ratio
+```
+
+Sizes are rounded to whole character cells, so that the terminal shows the
+image pixel for pixel. An image can be at most 297 cells wide and high, which
+is a limit of the placeholders.
+
+The resolution is chosen so that the text of a plot is about as large as the
+text of the terminal. Give `res` to change it; a higher value makes text,
+points and lines larger.
+
+```{r}
+kitty(res = 150)
+```
+
+Other arguments are passed on to `ragg::agg_capture()`, which renders the
+plots. For a terminal with a dark background:
+
+```{r}
+kitty(background = "#1e1e2e")
+par(fg = "white", col.axis = "white", col.lab = "white", col.main = "white")
+plot(cars, col = "skyblue")
+```
+
+## Sharpness
+
+A plot looks sharpest when it has exactly as many pixels as the cells it
+covers, because the terminal then shows it without scaling. The device takes
+care of this, but it has to know the size of a cell in pixels.
+`kitty_term_dim()` shows what it found and where it found it:
+
+```{r}
+kitty_term_dim()
+#>        rows     columns  cell_width cell_height
+#>          66         202          11          21
+#> attr(,"source")
+#> [1] "wezterm"
+```
+
+Most terminals report the size along with the size of their window
+(`"terminal"`). Where that does not get through, the terminal is asked with
+an escape sequence (`"query"`), also from inside tmux. Under WSL neither
+works, and for WezTerm the size is taken from `wezterm cli list`
+(`"wezterm"`). A source of `"default"` means that the size is a guess: 10 x
+20 pixels, or 16 x 32 inside tmux. Plots are then scaled by the terminal and
+look blurred or jagged. Set the size yourself in that case:
+
+```{r}
+options(kittygraphics.cell_size = c(11, 21))    # width, height
+```
+
+`scale` renders a plot with more pixels without changing its size or its
+looks, and leaves the scaling down to the terminal. This costs `scale^2`
+times as much data. It is of little use when the cell size is right, but
+gives a better picture when it cannot be found out.
+
+```{r}
+kitty(scale = 2)
+options(kittygraphics.scale = 2)                # for every device
+```
+
+## Showing images
+
+`kitty_image()` shows an image that already exists: a PNG file, a raster
+object, or a matrix or array with values between 0 and 1.
+
+```{r}
+kitty_image("figure.png")
+kitty_image("figure.png", cols = 40)       # 40 cells wide
+kitty_image(volcano / max(volcano))        # a matrix as a grey scale image
+```
+
+The image keeps its aspect ratio and is scaled down when it is wider than the
+terminal. `kitty_clear()` removes the images that are on the screen.
+
+## How images reach the terminal
+
+### Unicode placeholders
+
+The image data is sent to the terminal with an invisible escape sequence,
+along with the number of cells the image is to cover. What the device then
+prints is text: rows of the character U+10EEEE, each with combining
+characters that say which row and column of the image the cell shows. The
+terminal draws the image in place of these characters.
+
+Because the image is text as far as anything between R and the terminal is
+concerned, it scrolls with the rest of the output, and tmux can redraw it
+after switching windows or scrolling back.
+
+### Shared memory or inline
+
+When the first image is about to be shown, the package asks the terminal two
+things: whether it knows the graphics protocol, and whether it can read a
+POSIX shared memory object that R made for the occasion.
+
+- The terminal can read the object when it runs on the same machine as R.
+  Images are then written to shared memory and only the name of the object is
+  sent to the terminal, which is fast even for large plots. The terminal
+  removes the object after reading it.
+- Over SSH the terminal cannot find the object and says so. Images are then
+  sent inline: compressed with zlib, base64 encoded and cut into chunks of
+  4096 bytes.
+
+So nothing has to be configured for remote sessions. The answers are cached
+for the session; `kitty_support(refresh = TRUE)` asks again.
+
+### tmux
+
+tmux does not know the graphics protocol, but it can pass escape sequences on
+to the terminal it runs in. This has to be allowed in `tmux.conf`:
+
+```
+set -g allow-passthrough on
+```
+
+The package wraps everything it sends in this passthrough, including the two
+questions, so R inside a local tmux gets shared memory and R inside a tmux
+on a remote machine gets inline transmission. The placeholders are ordinary
+text and need no passthrough.
+
+Two things are worth knowing:
+
+- The answers of the terminal come back through tmux as key presses to the
+  active pane. If R is not in the active pane when the first plot is made,
+  they are missed. The package then goes by the name of the terminal as tmux
+  knows it and sends images inline; `kitty_support()` shows `assumed`.
+- When the tmux client changes, for example after attaching from another
+  terminal, detection is done again.
+
+### Image ids
+
+Every image has a 32 bit id by which the placeholders refer to it. The low
+24 bits are random for every image and are encoded in the foreground colour
+of the placeholders. The high 8 bits are the low 8 bits of the process id of
+R and are encoded in a third combining character. Several R sessions can
+therefore share one terminal, in the panes of a tmux window for instance,
+and two sessions whose process ids differ in the low 8 bits can never show
+each other's images.
+
+When tmux does not pass 24 bit colours on to the terminal (its client lacks
+the `RGB` feature), a 24 bit colour would arrive changed. The colour then
+carries a random number between 1 and 255 instead. `kitty_support()` shows
+`256 ids` when this is the case.
+
+## Options
+
+| Option | Default | Meaning |
+|---|---|---|
+| `kittygraphics.transmission` | `"auto"` | `"shm"` or `"direct"` fixes how images are sent |
+| `kittygraphics.placement` | `"auto"` | `"cursor"` places images at the cursor instead of with placeholders (outside tmux only) |
+| `kittygraphics.timeout` | `2` | Seconds to wait for the terminal to answer |
+| `kittygraphics.force` | `FALSE` | Send images even when the terminal does not answer |
+| `kittygraphics.compress` | `TRUE` | Compress inline transmissions |
+| `kittygraphics.aspect` | `0.7` | Default aspect ratio (height / width) |
+| `kittygraphics.res` | from the cell height | Resolution in pixels per inch |
+| `kittygraphics.scale` | `1` | Image pixels per pixel of the terminal |
+| `kittygraphics.cell_size` | found automatically | Size of a cell in pixels, `c(width, height)` |
+
+The first four are read when the terminal is detected, so call
+`kitty_support(refresh = TRUE)` after changing one of them.
+
+## Troubleshooting
+
+**`kitty()` says the terminal did not answer.** The terminal does not
+implement the protocol, or something between R and the terminal swallows the
+query. `options(kittygraphics.force = TRUE)` followed by
+`kitty_support(refresh = TRUE)` sends images regardless.
+
+**`kitty()` says tmux does not let escape sequences through.** Set
+`allow-passthrough` as shown above.
+
+**Coloured boxes appear instead of a plot.** The terminal knows the graphics
+protocol but not Unicode placeholders. Outside tmux,
+`options(kittygraphics.placement = "cursor")` followed by
+`kitty_support(refresh = TRUE)` places images without them.
+
+**The space for a plot stays empty inside tmux.** tmux only passes escape
+sequences on from a pane that is visible. A plot made while the window of R
+is not shown never reaches the terminal. `kitty_replot()` sends it again.
+
+**Shared memory is not used although the terminal is local.**
+`kitty_support()` shows `assumed` or `deferred` when the terminal could not
+be asked. `assumed` is explained under tmux above. `deferred` means that
+input was waiting in the terminal, typically the rest of a pasted script,
+which the package could not have put back after reading the answers; it asks
+at the next plot made when no input is waiting. Calling
+`kittygraphics::kitty_support()` in `.Rprofile` gets the question asked at
+startup.
+
+**Plots look blurred or jagged.** The size of a cell is probably wrong; see
+Sharpness above.
+
+**Text in plots is too small or too large.** Set `res`, or the option
+`kittygraphics.res`.

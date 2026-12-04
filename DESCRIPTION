@@ -1,0 +1,26 @@
+Package: kittygraphics
+Type: Package
+Title: Graphics Device for Terminals Supporting the Kitty Graphics Protocol
+Version: 0.1.0
+Authors@R: person("Masahiro", "Kasahara", role = c("aut", "cre"),
+    email = "mkasa@edu.k.u-tokyo.ac.jp",
+    comment = c(ORCID = "0000-0001-8430-1414"))
+Description: A graphics device that shows plots inside terminal emulators
+    implementing the Kitty graphics protocol
+    (<https://sw.kovidgoyal.net/kitty/graphics-protocol/>), such as 'kitty',
+    'Ghostty' and 'WezTerm'. Images are placed with Unicode placeholders, are
+    transmitted through POSIX shared memory when R and the terminal run on
+    the same machine (and inline otherwise), and are sent through the 'tmux'
+    passthrough when R runs inside 'tmux'.
+License: MIT + file LICENSE
+URL: https://github.com/mkasa/kittygraphics
+BugReports: https://github.com/mkasa/kittygraphics/issues
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: ragg, grDevices, graphics
+Suggests: knitr, rmarkdown
+VignetteBuilder: knitr
+OS_type: unix
+NeedsCompilation: yes
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.0

@@ -1,0 +1,4 @@
+^\.claude$
+^README_ja\.md$
+^src/.*\.(o|so)$
+^\.gitignore$

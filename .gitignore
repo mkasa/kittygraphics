@@ -1,0 +1,8 @@
+*.o
+*.so
+*.tar.gz
+*.Rcheck/
+.Rhistory
+.RData
+.Rproj.user
+inst/doc
