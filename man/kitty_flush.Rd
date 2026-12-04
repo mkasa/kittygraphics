@@ -22,3 +22,16 @@ which is what happens automatically after every command at the R prompt.
 not. \code{kitty_off()} shows what is left to show and closes the current
 device.
 }
+\examples{
+if (interactive() && kitty_support()$supported) {
+  kitty()
+  draw <- function() {
+    plot(cars)
+    kitty_flush()     # show the plot before the function returns
+    Sys.sleep(1)
+  }
+  draw()
+  kitty_replot()      # show it once more
+  kitty_off()
+}
+}

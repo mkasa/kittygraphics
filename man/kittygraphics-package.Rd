@@ -8,12 +8,20 @@
 \description{
 A graphics device that shows plots inside terminal emulators implementing the Kitty graphics protocol (\url{https://sw.kovidgoyal.net/kitty/graphics-protocol/}), such as 'kitty', 'Ghostty' and 'WezTerm'. Images are placed with Unicode placeholders, are transmitted through POSIX shared memory when R and the terminal run on the same machine (and inline otherwise), and are sent through the 'tmux' passthrough when R runs inside 'tmux'.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/mkasa/kittygraphics}
+  \item Report bugs at \url{https://github.com/mkasa/kittygraphics/issues}
+}
+
+}
 \author{
-\strong{Maintainer}: Masahiro Kasahara \email{mkasa@edu.k.u-tokyo.ac.jp} (\href{https://orcid.org/0000-0001-8430-1414}{ORCID})
+\strong{Maintainer}: Masahiro Kasahara \email{mkasa@edu.k.u-tokyo.ac.jp} (\href{https://orcid.org/0000-0001-8430-1414}{ORCID}) [copyright holder]
 
 Authors:
 \itemize{
-  \item Masahiro Kasahara \email{mkasa@edu.k.u-tokyo.ac.jp} (\href{https://orcid.org/0000-0001-8430-1414}{ORCID})
+  \item Masahiro Kasahara \email{mkasa@edu.k.u-tokyo.ac.jp} (\href{https://orcid.org/0000-0001-8430-1414}{ORCID}) [copyright holder]
 }
 
 }

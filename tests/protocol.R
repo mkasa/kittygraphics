@@ -89,21 +89,33 @@ out <- kg$transmit_sequences(noise, 24L, 60, 50, 5, 10, 4,
 stopifnot(all(startsWith(out, "\033Ptmux;\033\033_G")),
           all(endsWith(out, "\033\033\\\033\\")))
 
-# shared memory transmission
-if (file.access("/dev/shm", 2) == 0) {
-  out <- kg$transmit_sequences(data, 32L, 100, 50, 5, 10, 4,
-                               list(tmux = FALSE, transmission = "shm"))
-  stopifnot(grepl("^\033_Ga=T,q=2,f=32,i=5,s=100,v=50,c=10,r=4,U=1,t=s,S=20000;", out))
-  name <- names(kg$state$shm)
-  stopifnot(length(name) == 1, grepl("^/kittygraphics-[0-9]+-[0-9]+-[0-9]+$", name))
-  path <- file.path("/dev/shm", sub("^/", "", name))
-  stopifnot(file.exists(path),
-            identical(readBin(path, "raw", 30000), data),
-            file.info(path)$mode == as.octmode("600"))
-  kg$shm_sweep(grace = 60)
-  stopifnot(file.exists(path))
-  kg$shm_sweep(grace = 0)
-  stopifnot(!file.exists(path), length(kg$state$shm) == 0)
+# shared memory. This creates an object outside the temporary directory of
+# the session, so it is left out where NOT_CRAN is not set.
+if (identical(Sys.getenv("NOT_CRAN"), "true")) {
+  name <- kg$shm_name()
+  stopifnot(grepl("^/kg-[0-9a-f]+-[0-9a-f]{12}$", name), nchar(name) <= 31)
+  can_shm <- tryCatch(kg$shm_write(name, as.raw(1:3)), error = function(e) FALSE)
+  if (isTRUE(can_shm)) {
+    stopifnot(isTRUE(.Call(kg$C_kg_shm_unlink, name)),
+              !isTRUE(.Call(kg$C_kg_shm_unlink, name)))
+
+    out <- kg$transmit_sequences(data, 32L, 100, 50, 5, 10, 4,
+                                 list(tmux = FALSE, transmission = "shm"))
+    stopifnot(grepl("^\033_Ga=T,q=2,f=32,i=5,s=100,v=50,c=10,r=4,U=1,t=s,S=20000;", out))
+    name <- names(kg$state$shm)
+    stopifnot(length(name) == 1)
+    if (dir.exists("/dev/shm")) {
+      path <- file.path("/dev/shm", sub("^/", "", name))
+      stopifnot(file.exists(path),
+                identical(readBin(path, "raw", 30000), data),
+                file.info(path)$mode == as.octmode("600"))
+    }
+    kg$shm_sweep(grace = 60)
+    stopifnot(length(kg$state$shm) == 1)
+    kg$shm_sweep(grace = 0)
+    stopifnot(length(kg$state$shm) == 0,
+              !isTRUE(.Call(kg$C_kg_shm_unlink, name)))
+  }
 }
 
 # PNG header

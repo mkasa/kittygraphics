@@ -104,6 +104,10 @@ tty_query <- function(out, done, timeout = 1, defer = FALSE) {
 #'   and `cell_height`, or `NULL` when R has no controlling terminal. The
 #'   attribute `"source"` tells where the cell size came from: `"option"`,
 #'   `"terminal"`, `"tmux"`, `"query"`, `"wezterm"` or `"default"`.
+#' @examples
+#' if (interactive()) {
+#'   kitty_term_dim()
+#' }
 #' @export
 kitty_term_dim <- function() {
   size <- .Call(C_kg_tty_size)

@@ -34,3 +34,8 @@ under WSL, where neither of the above gets through;
 A size that had to be asked for is cached until the number of rows or
 columns of the terminal changes.
 }
+\examples{
+if (interactive()) {
+  kitty_term_dim()
+}
+}

@@ -35,9 +35,16 @@ image_bytes <- function(x) {
 #'   one is given the other follows from the aspect ratio of the image.
 #' @return `NULL`, invisibly.
 #' @examples
-#' \dontrun{
-#' kitty_image(volcano / max(volcano))
-#' kitty_image("plot.png", cols = 40)
+#' if (interactive() && kitty_support()$supported) {
+#'   # a matrix as a grey scale image, 40 cells wide
+#'   kitty_image(volcano / max(volcano), cols = 40)
+#'
+#'   # a PNG file
+#'   file <- tempfile(fileext = ".png")
+#'   png(file, width = 400, height = 300)
+#'   plot(cars)
+#'   dev.off()
+#'   kitty_image(file)
 #' }
 #' @export
 kitty_image <- function(x, cols = NULL, rows = NULL) {
@@ -70,6 +77,11 @@ kitty_image <- function(x, cols = NULL, rows = NULL) {
 #' the terminal uses for them.
 #'
 #' @return `NULL`, invisibly.
+#' @examples
+#' if (interactive() && kitty_support()$supported) {
+#'   kitty_image(volcano / max(volcano), cols = 20)
+#'   kitty_clear()
+#' }
 #' @export
 kitty_clear <- function() {
   support <- kitty_support()

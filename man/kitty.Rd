@@ -62,10 +62,11 @@ the end. Call \code{\link[=kitty_flush]{kitty_flush()}} inside the function to s
 Commands separated by \verb{;} on one line are separate top level commands.
 }
 \examples{
-\dontrun{
-kitty()
-plot(cars)
-kitty_off()
+# Needs a terminal that supports the protocol.
+if (interactive() && kitty_support()$supported) {
+  kitty()
+  plot(cars)
+  kitty_off()
 }
 }
 \seealso{

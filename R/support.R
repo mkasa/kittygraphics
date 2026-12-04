@@ -212,6 +212,12 @@ detect_support <- function(tmux) {
 #'   `supported`, `reason` (why not, if not supported), `terminal`, `tmux`,
 #'   `shared_memory`, `transmission`, `placement`, `color_mode` (how the image
 #'   id is encoded in placeholders) and `detection`.
+#' @examples
+#' # Asks the terminal, so only when there is someone to look at the answer.
+#' if (interactive()) {
+#'   kitty_support()
+#'   kitty_support()$transmission
+#' }
 #' @export
 kitty_support <- function(refresh = FALSE) {
   if (refresh) state$cell_key <- NULL

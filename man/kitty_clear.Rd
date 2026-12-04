@@ -13,3 +13,9 @@ kitty_clear()
 Deletes all images that are visible on the screen, and frees the memory
 the terminal uses for them.
 }
+\examples{
+if (interactive() && kitty_support()$supported) {
+  kitty_image(volcano / max(volcano), cols = 20)
+  kitty_clear()
+}
+}

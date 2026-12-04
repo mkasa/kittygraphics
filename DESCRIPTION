@@ -2,7 +2,7 @@ Package: kittygraphics
 Type: Package
 Title: Graphics Device for Terminals Supporting the Kitty Graphics Protocol
 Version: 0.1.0
-Authors@R: person("Masahiro", "Kasahara", role = c("aut", "cre"),
+Authors@R: person("Masahiro", "Kasahara", role = c("aut", "cre", "cph"),
     email = "mkasa@edu.k.u-tokyo.ac.jp",
     comment = c(ORCID = "0000-0001-8430-1414"))
 Description: A graphics device that shows plots inside terminal emulators

@@ -64,9 +64,10 @@ placeholder_text <- function(id, cols, rows, color_mode = "rgb") {
 
 # ---- shared memory -----------------------------------------------------------
 
+# macOS limits the name of a shared memory object to 31 characters.
 shm_name <- function() {
-  sprintf("/kittygraphics-%d-%s", Sys.getpid(),
-          paste(.Call(C_kg_random, 2L, 0xFFFFFFL), collapse = "-"))
+  sprintf("/kg-%x-%06x%06x", Sys.getpid(), .Call(C_kg_random, 1L, 0xFFFFFFL),
+          .Call(C_kg_random, 1L, 0xFFFFFFL))
 }
 
 shm_write <- function(name, data) .Call(C_kg_shm_write, name, data)

@@ -27,8 +27,15 @@ character cells, and is scaled down when it is wider than the terminal.
 The image keeps its aspect ratio inside the cells it is given.
 }
 \examples{
-\dontrun{
-kitty_image(volcano / max(volcano))
-kitty_image("plot.png", cols = 40)
+if (interactive() && kitty_support()$supported) {
+  # a matrix as a grey scale image, 40 cells wide
+  kitty_image(volcano / max(volcano), cols = 40)
+
+  # a PNG file
+  file <- tempfile(fileext = ".png")
+  png(file, width = 400, height = 300)
+  plot(cars)
+  dev.off()
+  kitty_image(file)
 }
 }

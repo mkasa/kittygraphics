@@ -183,10 +183,11 @@ install_hooks <- function() {
 #' @return The number of the device, invisibly.
 #' @seealso [kitty_image()] to show an existing image.
 #' @examples
-#' \dontrun{
-#' kitty()
-#' plot(cars)
-#' kitty_off()
+#' # Needs a terminal that supports the protocol.
+#' if (interactive() && kitty_support()$supported) {
+#'   kitty()
+#'   plot(cars)
+#'   kitty_off()
 #' }
 #' @export
 kitty <- function(width = NULL, height = NULL, units = c("px", "cells"),
@@ -217,6 +218,18 @@ kitty <- function(width = NULL, height = NULL, units = c("px", "cells"),
 #' device.
 #'
 #' @return `NULL`, invisibly.
+#' @examples
+#' if (interactive() && kitty_support()$supported) {
+#'   kitty()
+#'   draw <- function() {
+#'     plot(cars)
+#'     kitty_flush()     # show the plot before the function returns
+#'     Sys.sleep(1)
+#'   }
+#'   draw()
+#'   kitty_replot()      # show it once more
+#'   kitty_off()
+#' }
 #' @export
 kitty_flush <- function() {
   for (dev in our_devices()) show_device(dev)

@@ -56,3 +56,10 @@ terminal does not answer the query.}
 Call \code{kitty_support(refresh = TRUE)} after changing one of these.
 }
 
+\examples{
+# Asks the terminal, so only when there is someone to look at the answer.
+if (interactive()) {
+  kitty_support()
+  kitty_support()$transmission
+}
+}
