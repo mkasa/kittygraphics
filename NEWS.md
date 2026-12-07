@@ -1,3 +1,11 @@
+# kittygraphics 0.1.2
+
+* Inside tmux, answers of the terminal to the cell size queries could be left
+  unread and then turned up in R's input as if they had been typed. All
+  answers are now read.
+* `tools/` has a fake terminal and a script that runs the package against it,
+  for testing without a real terminal.
+
 # kittygraphics 0.1.1
 
 * Inside tmux, `kitty_term_dim()` now always asks the outer terminal for the

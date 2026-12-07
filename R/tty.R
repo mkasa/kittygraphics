@@ -189,15 +189,21 @@ query_cell_size <- function(tmux = NULL) {
     }
     NULL
   }
+  # All answers have to be read, or the ones left over end up in R's input as
+  # if they were typed. So a last query is added that marks the end, to which
+  # the terminal replies after it has replied to the others.
   queries <- c("\033[16t", "\033[14t", "\033[18t")
   if (is.null(tmux)) {
-    # The reply to a device attributes request marks the end of the answers.
+    # Every terminal answers a device attributes request.
     out <- c(queries, "\033[c")
     done <- function(reply) grepl("\033\\[\\?[0-9;]*c", reply, useBytes = TRUE)
   } else {
-    out <- tmux_wrap(queries)
-    done <- function(reply) !is.null(parse(reply, 6)) ||
-      (!is.null(parse(reply, 4)) && !is.null(parse(reply, 8)))
+    # tmux answers that request itself, so inside tmux the mark is a graphics
+    # query, which the terminals this package works with answer.
+    id <- .Call(C_kg_random, 1L, 0xFFFFFFL)
+    mark <- gfx_command(c(a = "q", s = 1, v = 1, f = 24, i = id, t = "d"), "AAAA")
+    out <- tmux_wrap(c(queries, mark))
+    done <- function(reply) grepl(sprintf("Gi=%d[^;\033]*;", id), reply, useBytes = TRUE)
   }
   reply <- tty_query(out, done, getOption("kittygraphics.timeout", 2), defer = TRUE)
   if (is.null(reply)) return(NULL)

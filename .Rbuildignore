@@ -4,3 +4,4 @@
 ^\.gitignore$
 ^cran-comments\.md$
 ^\.github$
+^tools$

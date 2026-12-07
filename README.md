@@ -126,3 +126,20 @@ transmission or placement.
   happens at the next plot made when no input is waiting. Calling
   `kittygraphics::kitty_support()` in `.Rprofile` gets detection done at
   startup.
+
+## Development
+
+`tests/` covers what can be tested without a terminal. For the rest,
+`tools/fake_terminal.py` plays the part of a terminal that implements the
+protocol: it runs R (or tmux running R) in a pseudo terminal, answers the
+queries, and reports the images and placeholders it received.
+`tools/check.sh` runs the installed package against it in a dozen situations:
+local and remote terminals, with and without tmux, with a script pasted
+ahead, and with the different ways of finding the cell size.
+
+```sh
+R CMD INSTALL . && tools/check.sh      # -v shows what the terminal received
+```
+
+It needs python3, and tmux for the tmux scenarios; it takes about four
+minutes.
